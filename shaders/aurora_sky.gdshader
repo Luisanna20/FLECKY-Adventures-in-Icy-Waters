@@ -12,32 +12,49 @@ uniform vec3 sun_color : source_color = vec3(1.0, 0.89, 0.68);
 uniform float sun_brightness : hint_range(0.0, 4.0) = 1.35;
 
 
-float random_value(vec2 position) {
-	return fract(sin(dot(position, vec2(127.1, 311.7))) * 43758.5453);
+float hash3(vec3 p) {
+	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453123);
 }
 
 
-float smooth_noise(vec2 position) {
-	vec2 cell = floor(position);
-	vec2 local = fract(position);
+float smooth_noise3(vec3 p) {
+	vec3 cell = floor(p);
+	vec3 local = fract(p);
 	local = local * local * (3.0 - 2.0 * local);
-	float a = random_value(cell);
-	float b = random_value(cell + vec2(1.0, 0.0));
-	float c = random_value(cell + vec2(0.0, 1.0));
-	float d = random_value(cell + vec2(1.0, 1.0));
-	return mix(mix(a, b, local.x), mix(c, d, local.x), local.y);
+	float n000 = hash3(cell + vec3(0.0, 0.0, 0.0));
+	float n100 = hash3(cell + vec3(1.0, 0.0, 0.0));
+	float n010 = hash3(cell + vec3(0.0, 1.0, 0.0));
+	float n110 = hash3(cell + vec3(1.0, 1.0, 0.0));
+	float n001 = hash3(cell + vec3(0.0, 0.0, 1.0));
+	float n101 = hash3(cell + vec3(1.0, 0.0, 1.0));
+	float n011 = hash3(cell + vec3(0.0, 1.0, 1.0));
+	float n111 = hash3(cell + vec3(1.0, 1.0, 1.0));
+	float nx00 = mix(n000, n100, local.x);
+	float nx10 = mix(n010, n110, local.x);
+	float nx01 = mix(n001, n101, local.x);
+	float nx11 = mix(n011, n111, local.x);
+	float nxy0 = mix(nx00, nx10, local.y);
+	float nxy1 = mix(nx01, nx11, local.y);
+	return mix(nxy0, nxy1, local.z);
 }
 
 
-float layered_noise(vec2 position) {
+float layered_noise3(vec3 p) {
 	float value = 0.0;
 	float amplitude = 0.55;
 	for (int index = 0; index < 4; index++) {
-		value += smooth_noise(position) * amplitude;
-		position = position * 1.93 + vec2(7.4, 3.8);
+		value += smooth_noise3(p) * amplitude;
+		p = p * 1.93 + vec3(7.4, 3.8, 5.1);
 		amplitude *= 0.48;
 	}
 	return value;
+}
+
+
+vec2 rotate2(vec2 v, float angle) {
+	float c = cos(angle);
+	float s = sin(angle);
+	return vec2(v.x * c - v.y * s, v.x * s + v.y * c);
 }
 
 
@@ -52,19 +69,25 @@ void sky() {
 	sky_color += vec3(0.035, 0.075, 0.085) * horizon_glow;
 
 	if (direction.y > -0.03) {
-		float azimuth = atan(direction.z, direction.x);
 		float time = TIME * aurora_speed;
-		float broad_warp = layered_noise(vec2(azimuth * 0.72 + time, direction.y * 2.4 - time * 0.31));
-		float lower_edge = 0.018 + sin(azimuth * 2.7 + time * 1.3) * 0.035 + broad_warp * 0.040;
-		float height_mask = smoothstep(lower_edge, lower_edge + 0.070, direction.y);
+		// Use continuous unit-circle coordinates around the horizon so there is never an atan(-PI/+PI) seam.
+		vec2 ring = normalize(direction.xz + vec2(0.00001, 0.0));
+		float azimuth = atan(direction.z, direction.x);
+		vec2 broad_ring = rotate2(ring, time * 0.45);
+		vec2 narrow_ring = rotate2(ring, -time * 0.35);
+
+		float broad_warp = layered_noise3(vec3(broad_ring * 1.35, direction.y * 2.1 - time * 0.31));
+		float lower_edge = 0.018 + sin(azimuth * 3.0 + time * 1.3) * 0.035 + broad_warp * 0.042;
+		float height_mask = smoothstep(lower_edge, lower_edge + 0.075, direction.y);
 		height_mask *= 1.0 - smoothstep(0.64, 0.94, direction.y);
 		height_mask *= smoothstep(-0.03, 0.045, direction.y);
 
-		float narrow_warp = layered_noise(vec2(azimuth * 2.1 - time * 0.73, direction.y * 5.2 + time * 0.24));
-		float curtain_wave = sin(azimuth * 13.5 + narrow_warp * 5.8 + time * 1.8);
+		float narrow_warp = layered_noise3(vec3(narrow_ring * 3.1, direction.y * 3.6 + time * 0.24));
+		// Integer azimuthal harmonic guarantees exact 2*PI periodicity everywhere.
+		float curtain_wave = sin(azimuth * 14.0 + narrow_warp * 5.8 + time * 1.8);
 		float curtains = pow(clamp(curtain_wave * 0.5 + 0.5, 0.0, 1.0), 2.8);
 		curtains = mix(curtains, narrow_warp, 0.34);
-		float shimmer = 0.72 + sin(azimuth * 31.0 - time * 2.6) * 0.10;
+		float shimmer = 0.72 + sin(azimuth * 30.0 - time * 2.6) * 0.10;
 		float aurora_amount = (0.10 + curtains * 0.90) * height_mask * shimmer * aurora_brightness;
 		vec3 aurora_color = mix(aurora_green, aurora_cyan, clamp(narrow_warp * 0.86, 0.0, 1.0));
 		sky_color += aurora_color * aurora_amount;

@@ -4,6 +4,7 @@ extends CanvasLayer
 signal pause_changed(paused: bool)
 signal main_menu_changed(active: bool)
 signal game_started
+signal new_game_requested
 signal free_roam_requested
 
 const SETTINGS_PATH := "user://settings.cfg"
@@ -44,15 +45,18 @@ var _settings_return_target := "main"
 var _fullscreen_enabled := false
 var _windowed_size := DEFAULT_WINDOWED_SIZE
 var _glass_shimmer_index := 0
+var _has_campaign_progress := false
 
 
 func configure(
 	show_main_menu: bool = true,
-	achievement_manager: AchievementManager = null
+	achievement_manager: AchievementManager = null,
+	has_campaign_progress: bool = false
 ) -> void:
 	layer = 30
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_achievement_manager = achievement_manager
+	_has_campaign_progress=has_campaign_progress
 	if not Localization.language_changed.is_connected(_on_language_changed):
 		Localization.language_changed.connect(_on_language_changed)
 	_build_main_menu()
@@ -79,6 +83,11 @@ func configure(
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_controls_content) and _controls_content.visible and _main_menu_active:
+		if event.is_action_pressed("pause"):
+			_on_controls_back_pressed()
+			get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(_credits_panel) and _credits_panel.visible:
 		if event.is_action_pressed("pause"):
 			_on_credits_back_pressed()
@@ -250,7 +259,7 @@ func _build_main_menu() -> void:
 	_main_backdrop = _make_backdrop("MainMenuBackdrop", Color(0.0, 0.0, 0.0, 0.0))
 	add_child(_main_backdrop)
 	_main_panel = _make_panel(
-		Vector2(465.0, 540.0),
+		Vector2(465.0, 640.0),
 		0.0,
 		0.0,
 		Vector2(32.0, 24.0),
@@ -260,7 +269,7 @@ func _build_main_menu() -> void:
 	_main_backdrop.add_child(_main_panel)
 
 	var pages := Control.new()
-	pages.custom_minimum_size = Vector2(445.0, 520.0)
+	pages.custom_minimum_size = Vector2(445.0, 620.0)
 	_main_panel.add_child(pages)
 
 	_main_content = VBoxContainer.new()
@@ -274,15 +283,66 @@ func _build_main_menu() -> void:
 	_main_content.add_child(
 		_make_title("GAME_SUBTITLE", 18, Color(0.62, 0.91, 0.98))
 	)
-	var version := str(ProjectSettings.get_setting("application/config/version", "0.3.0"))
+	var version := str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 	_main_content.add_child(
-		_make_title("DEMO v%s" % version, 12, Color(0.98, 0.89, 0.51))
+		_make_title("v%s" % version, 12, Color(0.98, 0.89, 0.51))
 	)
 	_main_content.add_child(
 		_make_subtitle("MENU_TAGLINE", 15)
 	)
-	_main_content.add_child(_make_spacer(12.0))
-	_main_content.add_child(_make_button("MENU_START", _on_start_pressed, true))
+	if ProjectSettings.get_setting("testing/mission_select", false):
+		var missions := MenuButton.new()
+		missions.name = "MissionSelect"
+		missions.text = "MENU_MISSION_SELECT"
+		missions.custom_minimum_size = Vector2(300.0, 40.0)
+		missions.flat = false
+		missions.add_theme_font_size_override("font_size", 17)
+		missions.add_theme_color_override("font_color", Color(0.98, 0.92, 0.62))
+		missions.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
+		missions.add_theme_color_override("font_pressed_color", Color(0.86, 0.96, 1.0))
+		missions.add_theme_color_override("font_outline_color", Color(0.01, 0.07, 0.10, 0.88))
+		missions.add_theme_constant_override("outline_size", 2)
+		missions.add_theme_stylebox_override(
+			"normal",
+			_make_glass_button_style(
+				Color(0.05, 0.22, 0.29, 0.40),
+				Color(0.85, 0.80, 0.45, 0.78),
+				Color(0.12, 0.67, 0.88, 0.16),
+				4
+			)
+		)
+		missions.add_theme_stylebox_override(
+			"hover",
+			_make_glass_button_style(
+				Color(0.11, 0.40, 0.52, 0.52),
+				Color(1.0, 0.95, 0.68, 0.96),
+				Color(0.28, 0.83, 1.0, 0.30),
+				6
+			)
+		)
+		missions.add_theme_stylebox_override(
+			"pressed",
+			_make_glass_button_style(
+				Color(0.04, 0.28, 0.39, 0.62),
+				Color(0.95, 0.88, 0.58, 0.92),
+				Color(0.18, 0.68, 0.88, 0.22),
+				3
+			)
+		)
+		var popup := missions.get_popup()
+		popup.add_item("MISSION_ICE_CROSSING", 1)
+		popup.add_item("MISSION_POLYNYAS", 2)
+		popup.add_item("MISSION_PIER", 3)
+		popup.add_item("MISSION_ECHO", 4)
+		popup.add_item("MISSION_STRAIT", 5)
+		popup.add_item("MISSION_AURORA", 6)
+		popup.id_pressed.connect(_on_test_mission_selected)
+		_main_content.add_child(missions)
+	else:
+		_main_content.add_child(_make_spacer(12.0))
+	if _has_campaign_progress:
+		_main_content.add_child(_make_button("MENU_CONTINUE", _on_campaign_continue_pressed, true))
+	_main_content.add_child(_make_button("MENU_NEW_GAME", _on_start_pressed, true))
 	_main_content.add_child(_make_button("MENU_CONTROLS", _on_controls_pressed, true))
 	_main_content.add_child(_make_button("MENU_SETTINGS", _on_main_settings_pressed, true))
 	_main_content.add_child(
@@ -1051,9 +1111,40 @@ func _make_spacer(height: float) -> Control:
 	return spacer
 
 
+func _on_test_mission_selected(id: int) -> void:
+	if not _main_menu_active: return
+	var tree := get_tree()
+	var scenes := [
+		"res://scenes/rescue_mission.tscn",
+		"res://scenes/locked_polynyas.tscn",
+		"res://scenes/sunken_pier.tscn",
+		"res://scenes/echo_grotto.tscn",
+		"res://scenes/current_strait.tscn",
+		"res://scenes/aurora_finale.tscn",
+	]
+	var scene: String = scenes[clampi(id - 1, 0, scenes.size() - 1)]
+	tree.set_meta("practice_progress", {
+		"tutorial": true,
+		"rescued": id >= 2,
+		"polynyas": id >= 3,
+		"pier": id >= 4,
+		"echo": id >= 5,
+		"strait": id >= 6,
+		"aurora": false,
+	})
+	tree.paused = false
+	tree.change_scene_to_file(scene)
+
 func _on_start_pressed() -> void:
 	if not _main_menu_active:
 		return
+	new_game_requested.emit()
+	_begin_game_start()
+
+func _on_campaign_continue_pressed() -> void:
+	if _main_menu_active: _begin_game_start()
+
+func _begin_game_start() -> void:
 	_main_menu_active = false
 	main_menu_changed.emit(false)
 	var start_tween := create_tween()
@@ -1231,14 +1322,20 @@ func _on_continue_pressed() -> void:
 
 func _on_restart_pressed() -> void:
 	get_tree().paused = false
+	if get_tree().current_scene.get_script().resource_path=="res://scripts/main.gd":
+		if get_tree().has_meta("practice_progress"):
+			get_tree().remove_meta("practice_progress")
+		new_game_requested.emit()
 	get_tree().set_meta("flaki_auto_start", true)
 	get_tree().reload_current_scene()
 
 
 func _on_return_to_menu_pressed() -> void:
+	if get_tree().has_meta("practice_progress"):
+		get_tree().remove_meta("practice_progress")
 	get_tree().paused = false
 	get_tree().set_meta("flaki_auto_start", false)
-	get_tree().reload_current_scene()
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func _on_free_roam_pressed() -> void:

@@ -25,10 +25,11 @@ enum MovementMode {
 @export var acceleration := 4.8
 @export var turning_speed := 5.5
 @export var maximum_swim_radius := 60.5
+@export var breach_lift_multiplier := 1.0
+@export var breach_min_speed := 3.8
+@export var breach_charge_time := 0.22
 
 const SURFACE_BODY_OFFSET := 0.48
-const BREACH_MIN_SPEED := 3.8
-const BREACH_CHARGE_TIME := 0.22
 const BREACH_UP_SPEED := 4.65
 const BREACH_GRAVITY := 8.9
 const SEAL_MODEL = preload("res://scripts/flaki_model.gd")
@@ -63,12 +64,15 @@ var _catch_expression_time := 0.0
 var _boosting_visual := false
 var _breach_charge := 0.0
 var _breach_cooldown := 0.0
+var _breach_elapsed := 0.0
+var _breach_origin := Vector3.ZERO
 var _breach_has_left_water := false
 var _breach_peak_height := 0.0
 var _completed_breaches := 0
 var _ice_idle_time := 0.0
 var _ice_idle_amount := 0.0
 var _menu_idle_active := false
+var _active_tween: Tween
 
 
 func _ready() -> void:
@@ -156,7 +160,7 @@ func _physics_process(delta: float) -> void:
 
 	if horizontal_direction != Vector3.ZERO:
 		var wanted_yaw := atan2(-horizontal_direction.x, -horizontal_direction.z)
-		rotation.y = lerp_angle(rotation.y, wanted_yaw, turning_speed * delta)
+		rotation.y = lerp_angle(rotation.y, wanted_yaw, minf(turning_speed * delta, 1.0))
 
 	_apply_boundary_current(delta)
 	move_and_slide()
@@ -215,10 +219,19 @@ func get_cave_shelter() -> Node3D:
 	return null
 
 
+func _cancel_active_tween() -> void:
+	if is_instance_valid(_active_tween):
+		_active_tween.kill()
+		_active_tween = null
+
+
 func begin_on_ice(start_position: Vector3, safe_floe: Node3D) -> void:
+	_cancel_active_tween()
 	_movement_mode = MovementMode.ON_ICE
 	_safe_floe = safe_floe
 	velocity = Vector3.ZERO
+	_breach_charge = 0.0
+	_breach_elapsed = 0.0
 	global_position = start_position
 	_ice_idle_time = 0.0
 	_ice_idle_amount = 0.0
@@ -296,9 +309,12 @@ func leave_victory_pose() -> void:
 
 
 func respawn_on_ice(respawn_position: Vector3, safe_floe: Node3D) -> void:
+	_cancel_active_tween()
 	_movement_mode = MovementMode.ON_ICE
 	_safe_floe = safe_floe
 	velocity = Vector3.ZERO
+	_breach_charge = 0.0
+	_breach_elapsed = 0.0
 	global_position = respawn_position
 	_set_state("STATE_SAVED")
 
@@ -309,12 +325,14 @@ func start_victory_sequence(
 	safe_floe: Node3D
 ) -> void:
 	var already_on_ice := is_on_ice()
+	_cancel_active_tween()
 	_movement_mode = MovementMode.TRANSITION
 	_safe_floe = safe_floe
 	velocity = Vector3.ZERO
 	_set_state("STATE_RETURNING_WITH_CATCH")
 
 	var victory_tween := create_tween()
+	_active_tween = victory_tween
 	victory_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if already_on_ice:
 		victory_tween.tween_property(self, "global_position", landing_position, 1.15)
@@ -335,6 +353,7 @@ func start_victory_sequence(
 
 
 func _finish_victory_pose() -> void:
+	_active_tween = null
 	_movement_mode = MovementMode.VICTORY
 	velocity = Vector3.ZERO
 	_set_state("STATE_VICTORY")
@@ -344,6 +363,7 @@ func _finish_victory_pose() -> void:
 func climb_onto_ice(landing_position: Vector3, safe_floe: Node3D) -> void:
 	if not is_swimming():
 		return
+	_cancel_active_tween()
 	_movement_mode = MovementMode.TRANSITION
 	_safe_floe = safe_floe
 	velocity = Vector3.ZERO
@@ -353,6 +373,7 @@ func climb_onto_ice(landing_position: Vector3, safe_floe: Node3D) -> void:
 	midpoint.y = maxf(global_position.y, landing_position.y) + 0.58
 	var landing_hover := landing_position + Vector3.UP * 0.10
 	var climb_tween := create_tween()
+	_active_tween = climb_tween
 	climb_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	climb_tween.tween_property(self, "global_position", midpoint, 0.36)
 	climb_tween.tween_property(self, "global_position", landing_hover, 0.24)
@@ -363,12 +384,14 @@ func climb_onto_ice(landing_position: Vector3, safe_floe: Node3D) -> void:
 func enter_water(water_position: Vector3) -> void:
 	if _movement_mode != MovementMode.ON_ICE:
 		return
+	_cancel_active_tween()
 	_movement_mode = MovementMode.TRANSITION
 	_set_state("STATE_ENTERING_WATER")
 
 	var midpoint := global_position.lerp(water_position, 0.52)
 	midpoint.y = maxf(water_position.y + 0.82, global_position.y - 0.18)
 	var entry_tween := create_tween()
+	_active_tween = entry_tween
 	entry_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	entry_tween.tween_property(self, "global_position", midpoint, 0.30)
 	entry_tween.tween_property(self, "global_position", water_position, 0.34)
@@ -376,11 +399,13 @@ func enter_water(water_position: Vector3) -> void:
 
 
 func _finish_climb() -> void:
+	_active_tween = null
 	_movement_mode = MovementMode.ON_ICE
 	_set_state("STATE_RESTING")
 
 
 func _finish_water_entry() -> void:
+	_active_tween = null
 	_movement_mode = MovementMode.SWIMMING
 	_safe_floe = null
 	global_position.y = water_level - SURFACE_BODY_OFFSET
@@ -394,13 +419,13 @@ func _update_breach_charge(delta: float, vertical_input: float) -> bool:
 		_breach_cooldown <= 0.0
 		and vertical_input > 0.65
 		and global_position.y >= surface_height - 0.045
-		and horizontal_speed >= BREACH_MIN_SPEED
+		and horizontal_speed >= breach_min_speed
 	)
 	if not can_charge:
 		_breach_charge = 0.0
 		return false
 	_breach_charge += delta
-	if _breach_charge < BREACH_CHARGE_TIME:
+	if _breach_charge < breach_charge_time:
 		return false
 	_start_breach()
 	return true
@@ -418,7 +443,11 @@ func _start_breach() -> void:
 		0.72
 	)
 	_movement_mode = MovementMode.BREACHING
+	velocity.y *= breach_lift_multiplier
 	_breach_charge = 0.0
+	_breach_elapsed = 0.0
+	_breach_origin = global_position
+	_breach_origin.y = minf(_breach_origin.y, water_level - SURFACE_BODY_OFFSET)
 	_breach_has_left_water = false
 	_breach_peak_height = global_position.y
 	_boosting_visual = true
@@ -427,6 +456,7 @@ func _start_breach() -> void:
 
 
 func _physics_process_breach(delta: float) -> void:
+	_breach_elapsed += delta
 	velocity.y -= BREACH_GRAVITY * delta
 	var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
 	horizontal_velocity = horizontal_velocity.move_toward(
@@ -453,6 +483,50 @@ func _physics_process_breach(delta: float) -> void:
 		and velocity.y < 0.0
 	):
 		_finish_breach(horizontal_velocity.length())
+		return
+	var blocked_before_exit := (
+		not _breach_has_left_water
+		and _breach_elapsed > 0.12
+		and (
+			global_position.y < surface_height - 0.15
+			or velocity.y < 0.0
+			or get_slide_collision_count() > 0
+		)
+	)
+	var stranded_on_surface := _breach_elapsed > 0.25 and is_on_floor()
+	if blocked_before_exit or stranded_on_surface or _breach_elapsed > 2.2:
+		_abort_breach()
+
+
+func _abort_breach() -> void:
+	var surface_height := water_level - SURFACE_BODY_OFFSET
+	_breach_charge = 0.0
+	_breach_elapsed = 0.0
+	_breach_cooldown = 0.65
+	_boosting_visual = false
+	if global_position.y > surface_height + 0.08:
+		var nearest_zone: IceExitZone
+		var nearest_distance := INF
+		for node in get_tree().get_nodes_in_group("ice_exit_zone"):
+			var zone := node as IceExitZone
+			if not is_instance_valid(zone):
+				continue
+			var distance := zone.get_landing_position().distance_to(global_position)
+			if distance < nearest_distance:
+				nearest_distance = distance
+				nearest_zone = zone
+		if is_instance_valid(nearest_zone) and nearest_distance < 12.0:
+			begin_on_ice(nearest_zone.get_landing_position(), nearest_zone)
+			return
+		# No climbable floe nearby (e.g. hollow ice-ring walls): return safely to takeoff water.
+		global_position = _breach_origin
+		velocity = Vector3.ZERO
+	elif is_on_floor() and get_tree().get_nodes_in_group("ice_exit_zone").is_empty():
+		global_position = _breach_origin
+		velocity = Vector3.ZERO
+	_movement_mode = MovementMode.SWIMMING
+	_limit_swimming_volume()
+	_set_state("STATE_SURFACE")
 
 
 func _finish_breach(impact_speed: float) -> void:
@@ -595,12 +669,12 @@ func _animate_body(delta: float, vertical_input: float) -> void:
 	_visual_root.rotation.x = lerpf(
 		_visual_root.rotation.x,
 		clampf(-vertical_input * 0.22, -0.22, 0.22),
-		4.0 * delta
+		minf(4.0 * delta, 1.0)
 	)
 	_visual_root.rotation.z = lerpf(
 		_visual_root.rotation.z,
 		stroke * amplitude * 0.08,
-		4.5 * delta
+		minf(4.5 * delta, 1.0)
 	)
 
 

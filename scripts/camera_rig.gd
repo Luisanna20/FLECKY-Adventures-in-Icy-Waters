@@ -46,7 +46,7 @@ func _build_camera() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _victory_mode or _menu_cinematic_active:
+	if _victory_mode or _menu_cinematic_active or get_tree().paused:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_yaw -= event.relative.x * mouse_sensitivity
@@ -67,17 +67,18 @@ func _process(delta: float) -> void:
 
 	if _victory_mode:
 		_yaw += delta * 0.16
-		_pitch = lerpf(_pitch, deg_to_rad(-24.0), delta * 1.8)
-		_spring_arm.spring_length = lerpf(_spring_arm.spring_length, 5.8, delta * 1.7)
+		_pitch = lerpf(_pitch, deg_to_rad(-24.0), minf(delta * 1.8, 1.0))
+		_spring_arm.spring_length = lerpf(_spring_arm.spring_length, 5.8, minf(delta * 1.7, 1.0))
 	else:
 		_spring_arm.spring_length = lerpf(
 			_spring_arm.spring_length,
 			camera_distance,
-			delta * 2.4
+			minf(delta * 2.4, 1.0)
 		)
 		_pitch = minf(_pitch, _maximum_pitch())
 	var wanted_position := target.global_position + Vector3.UP * 0.45
-	global_position = global_position.lerp(wanted_position, follow_smoothing)
+	var follow_weight := 1.0 - pow(1.0 - clampf(follow_smoothing, 0.01, 0.99), delta * 60.0)
+	global_position = global_position.lerp(wanted_position, follow_weight)
 	rotation.y = _yaw
 	_pivot.rotation.x = _pitch
 

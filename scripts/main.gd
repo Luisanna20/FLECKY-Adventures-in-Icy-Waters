@@ -83,6 +83,12 @@ var _sun_direction := Vector3(0.073, 0.633, -0.771).normalized()
 
 
 func _ready() -> void:
+	if "--campaign-release-check" in OS.get_cmdline_user_args() and not get_tree().has_meta("campaign_check_running"):
+		get_tree().set_meta("campaign_check_running",true)
+		var checker := preload("res://scripts/qa/campaign_release.gd").new()
+		get_tree().root.add_child.call_deferred(checker)
+		queue_free()
+		return
 	_apply_requested_locale()
 	_register_input_actions()
 	_build_environment()
@@ -99,6 +105,10 @@ func _ready() -> void:
 	_build_game_menus()
 	_build_music()
 	_build_demo_flow()
+	if get_script().resource_path=="res://scripts/main.gd":
+		var hub := preload("res://scripts/expedition_hub.gd").new()
+		hub.name="ExpeditionHub"
+		add_child(hub)
 	_maybe_capture_preview.call_deferred()
 	_maybe_run_smoke_test.call_deferred()
 
@@ -2212,15 +2222,17 @@ func _build_game_menus() -> void:
 	var auto_start := bool(get_tree().get_meta("flaki_auto_start", false))
 	if get_tree().has_meta("flaki_auto_start"):
 		get_tree().remove_meta("flaki_auto_start")
-	var show_main_menu := (
+	var show_main_menu: bool = (
 		arguments.is_empty()
 		or capture_main_menu
 		or capture_credits
 		or capture_settings
 		or capture_achievements
 		or capture_achievement_unlocked
+		or get_tree().get_meta("campaign_test_menu",false)
 	) and not auto_start
-	_game_menus.configure(show_main_menu, _achievement_manager)
+	var campaign_flags: Dictionary=preload("res://scripts/campaign_progress.gd").load_flags(get_tree())
+	_game_menus.configure(show_main_menu, _achievement_manager, campaign_flags.tutorial)
 	_gameplay_started = not show_main_menu
 	if show_main_menu:
 		_flaki.set_menu_idle_active(true)

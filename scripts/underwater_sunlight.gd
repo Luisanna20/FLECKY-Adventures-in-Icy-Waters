@@ -22,9 +22,14 @@ func _ready() -> void:
 
 func _bake_blockers() -> void:
 	await get_tree().physics_frame
+	if not is_inside_tree(): return
 	await get_tree().physics_frame
+	if not is_inside_tree(): return
 	var started := Time.get_ticks_msec()
-	var sun := get_tree().current_scene.get_node("ColdSun") as DirectionalLight3D
+	var scene := get_tree().current_scene
+	if not is_instance_valid(scene): return
+	var sun := scene.get_node_or_null("ColdSun") as DirectionalLight3D
+	if not is_instance_valid(sun): return
 	var direction := sun.global_basis.z.normalized()
 	_material.set_shader_parameter("sun_direction",direction)
 	var image := Image.create(MAP_SIZE,MAP_SIZE,false,Image.FORMAT_RF)

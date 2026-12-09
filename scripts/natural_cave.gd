@@ -48,13 +48,18 @@ static func build(parent: Node3D, material: Material) -> void:
 		_quad(surface,column,column+layer_size,column+layer_size+1,column+1,false)
 		var a := length_steps*ring+column
 		_quad(surface,a,a+1,a+layer_size+1,a+layer_size,false)
-	# Back wall: triangulate the entire inner opening, including its lower edge.
+	# Back wall: triangulate both inner and outer back openings so the cave is solid from behind too.
 	var back_center := points.size()
 	surface.add_vertex(Vector3(0.0,-10.7,10.08))
+	var outer_back_center := back_center + 1
+	surface.add_vertex(Vector3(0.0,-10.1,11.95))
 	var start := length_steps*ring
+	var outer_start := layer_size + start
 	for column in around:
 		for index in [back_center,start+column,start+column+1]: surface.add_index(index)
+		for index in [outer_back_center,outer_start+column+1,outer_start+column]: surface.add_index(index)
 	for index in [back_center,start+around,start]: surface.add_index(index)
+	for index in [outer_back_center,outer_start,outer_start+around]: surface.add_index(index)
 	# Close the feet below the sediment so there are no visible seams.
 	for row in length_steps:
 		for column in [0,around]:

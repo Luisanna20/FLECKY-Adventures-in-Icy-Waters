@@ -35,7 +35,13 @@ func swim_towards(target_position: Vector3, speed: float, delta: float) -> void:
 	global_position.y = clampf(global_position.y, -10.8, -0.72)
 
 	if swim_velocity.length_squared() > 0.04:
-		look_at(global_position + swim_velocity, Vector3.UP)
+		var look_direction := swim_velocity.normalized()
+		var look_up := (
+			Vector3.FORWARD
+			if absf(look_direction.dot(Vector3.UP)) > 0.96
+			else Vector3.UP
+		)
+		look_at(global_position + look_direction, look_up)
 	_animate_tail(speed)
 	_update_surface_wake(speed)
 

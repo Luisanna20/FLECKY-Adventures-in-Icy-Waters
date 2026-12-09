@@ -14,6 +14,15 @@ var _messages := {
 		"GAME_SUBTITLE": "ADVENTURES IN ICY WATERS",
 		"MENU_TAGLINE": "Маленькое приключение в большой ледяной бухте",
 		"MENU_START": "НАЧАТЬ ПРИКЛЮЧЕНИЕ",
+		"MENU_NEW_GAME": "НОВАЯ ИГРА • ОБУЧЕНИЕ",
+		"MENU_MISSION_SELECT": "Выбор миссии",
+		"MISSION_ICE_CROSSING": "Ледяная переправа",
+		"MISSION_POLYNYAS": "Запертые полыньи",
+		"MISSION_PIER": "Танцуй, клешня!",
+		"MISSION_ECHO": "Эхо в ледяных гротах",
+		"MISSION_STRAIT": "Пролив течений",
+		"MISSION_AURORA": "Ночь северного сияния",
+		"MENU_CONTINUE": "ПРОДОЛЖИТЬ • БУХТА",
 		"MENU_CONTROLS": "УПРАВЛЕНИЕ",
 		"MENU_SETTINGS": "НАСТРОЙКИ",
 		"MENU_ACHIEVEMENTS": "ДОСТИЖЕНИЯ",
@@ -28,6 +37,7 @@ var _messages := {
 			+ "CTRL — нырять\n"
 			+ "SHIFT — ускорение\n"
 			+ "E — поймать рыбу\n"
+			+ "ЛКМ / Q — бросить приманку (миссия)\n"
 			+ "F — выбраться на льдину\n"
 			+ "V — голос Флэки\n"
 			+ "ESC — пауза"
@@ -52,14 +62,17 @@ var _messages := {
 		"ACH_VOCALIST_DESC": "Подать голос Флэки 5 раз за один заплыв.",
 		"ACH_SEAL_REST_NAME": "Морской котик отдыхает",
 		"ACH_SEAL_REST_DESC": "Непрерывно пролежать на льдине 30 секунд.",
-		"ACH_FREE_SWIMMER_NAME": "Вольный плавец",
+		"ACH_FREE_SWIMMER_NAME": "Вольный пловец",
 		"ACH_FREE_SWIMMER_DESC": "После победы продолжить плавание в свободном режиме.",
 		"CREDITS_TITLE": "АВТОРЫ",
 		"CREDITS_PRIMARY": (
 			"ИДЕЯ СОЗДАНИЯ\n"
 			+ "Катарина\n\n"
 			+ "РАЗРАБОТКА И КОД\n"
-			+ "Мириэль и OpenAI Codex (GPT-5)\n\n"
+			+ "Мириэль и OpenAI Codex (GPT-5.6 Сол / Астра)\n\n"
+			+ "ГЕЙМДИЗАЙН, ТЕСТИРОВАНИЕ,\n"
+			+ "ПРАВКИ И ФИНАЛЬНЫЕ ЭТАПЫ\n"
+			+ "Яна и Gemini Neon\n\n"
 			+ "ИЛЛЮСТРАЦИИ ДОСТИЖЕНИЙ\n"
 			+ "Мириэль и OpenAI ImageGen\n\n"
 			+ "МУЗЫКА И ГОЛОС ФЛЭКИ\n"
@@ -71,7 +84,7 @@ var _messages := {
 			+ "Сундук с золотом — Quaternius (CC0)\n"
 			+ "Краб — новая модель; анимации Quaternius (CC0)\n"
 			+ "Осьминог — оригинальная процедурная модель\n"
-			+ "Келп — Poly by Google (CC BY)\n"
+			+ "Coast Sand 02 — Rob Tuytel / Poly Haven (CC0)\n"
 			+ "Rock Boulder Dry — D. Savva, R. Cilliers (CC0)\n\n"
 			+ "ТЕКСТУРЫ И ЗВУКИ\n"
 			+ "Low Tide Rocks — Dimitrios Savva / Poly Haven (CC0)\n"
@@ -82,7 +95,10 @@ var _messages := {
 			"ИДЕЯ СОЗДАНИЯ\n"
 			+ "Катарина\n\n"
 			+ "РАЗРАБОТКА И КОД\n"
-			+ "Мириэль и OpenAI Codex (GPT-5)\n\n"
+			+ "Мириэль и OpenAI Codex (GPT-5.6 Сол / Астра)\n\n"
+			+ "ГЕЙМДИЗАЙН, ТЕСТИРОВАНИЕ,\n"
+			+ "ПРАВКИ И ФИНАЛЬНЫЕ ЭТАПЫ\n"
+			+ "Яна и Gemini Neon\n\n"
 			+ "ИЛЛЮСТРАЦИИ ДОСТИЖЕНИЙ\n"
 			+ "Мириэль и OpenAI ImageGen\n\n"
 			+ "3D-МОДЕЛИ\n"
@@ -90,7 +106,7 @@ var _messages := {
 			+ "Сундук с золотом — Quaternius (CC0)\n"
 			+ "Краб — новая модель; анимации Quaternius (CC0)\n"
 			+ "Осьминог — оригинальная процедурная модель\n"
-			+ "Келп — Poly by Google (CC BY)\n"
+			+ "Coast Sand 02 — Rob Tuytel / Poly Haven (CC0)\n"
 			+ "Rock Boulder Dry — D. Savva, R. Cilliers (CC0)\n\n"
 			+ "ТЕКСТУРЫ\n"
 			+ "Low Tide Rocks — Dimitrios Savva / Poly Haven (CC0)\n"
@@ -115,10 +131,10 @@ var _messages := {
 		"SETTINGS_LANGUAGE_RU": "РУССКИЙ",
 		"SETTINGS_LANGUAGE_UK": "УКРАЇНСЬКА",
 		"SETTINGS_LANGUAGE_EN": "ENGLISH",
-		"VICTORY_TITLE": "ДЕМО ЗАВЕРШЕНО",
-		"VICTORY_SUBTITLE": "Флэки сыт и отдыхает на льдине.",
+		"VICTORY_TITLE": "БУХТА СТАЛА ВАШИМ ДОМОМ",
+		"VICTORY_SUBTITLE": "Штаб на льдине открыт. Загляните в карту экспедиций!",
 		"VICTORY_COUNT": "Поймано рыб: 10/10",
-		"VICTORY_FREE_ROAM": "СВОБОДНОЕ ПЛАВАНИЕ",
+		"VICTORY_FREE_ROAM": "В БУХТУ • ШТАБ И СВОБОДНОЕ ПЛАВАНИЕ",
 		"VICTORY_REPLAY": "СЫГРАТЬ СНОВА",
 		"VICTORY_MAIN_MENU": "В ГЛАВНОЕ МЕНЮ",
 		"HUD_TITLE": "FLECKY  •  ЛЕДЯНАЯ БУХТА",
@@ -179,6 +195,15 @@ var _messages := {
 		"GAME_SUBTITLE": "ADVENTURES IN ICY WATERS",
 		"MENU_TAGLINE": "Маленька пригода у великій крижаній бухті",
 		"MENU_START": "ПОЧАТИ ПРИГОДУ",
+		"MENU_NEW_GAME": "НОВА ГРА • НАВЧАННЯ",
+		"MENU_MISSION_SELECT": "Вибір місії",
+		"MISSION_ICE_CROSSING": "Крижана переправа",
+		"MISSION_POLYNYAS": "Замкнені ополонки",
+		"MISSION_PIER": "Танцюй, клешне!",
+		"MISSION_ECHO": "Відлуння в крижаних гротах",
+		"MISSION_STRAIT": "Протока течій",
+		"MISSION_AURORA": "Ніч північного сяйва",
+		"MENU_CONTINUE": "ПРОДОВЖИТИ • БУХТА",
 		"MENU_CONTROLS": "КЕРУВАННЯ",
 		"MENU_SETTINGS": "НАЛАШТУВАННЯ",
 		"MENU_ACHIEVEMENTS": "ДОСЯГНЕННЯ",
@@ -193,6 +218,7 @@ var _messages := {
 			+ "CTRL — пірнати\n"
 			+ "SHIFT — прискорення\n"
 			+ "E — зловити рибу\n"
+			+ "ЛКМ / Q — кинути приманку (місія)\n"
 			+ "F — вибратися на крижину\n"
 			+ "V — голос Флекі\n"
 			+ "ESC — пауза"
@@ -224,7 +250,10 @@ var _messages := {
 			"ІДЕЯ СТВОРЕННЯ\n"
 			+ "Катарина\n\n"
 			+ "РОЗРОБКА ТА КОД\n"
-			+ "Міріель та OpenAI Codex (GPT-5)\n\n"
+			+ "Міріель та OpenAI Codex (GPT-5.6 Сол / Астра)\n\n"
+			+ "ГЕЙМДИЗАЙН, ТЕСТУВАННЯ,\n"
+			+ "ПРАВКИ ТА ФІНАЛЬНІ ЕТАПИ\n"
+			+ "Яна та Gemini Neon\n\n"
 			+ "ІЛЮСТРАЦІЇ ДОСЯГНЕНЬ\n"
 			+ "Міріель та OpenAI ImageGen\n\n"
 			+ "МУЗИКА ТА ГОЛОС ФЛЕКІ\n"
@@ -236,7 +265,7 @@ var _messages := {
 			+ "Скриня із золотом — Quaternius (CC0)\n"
 			+ "Краб — нова модель; анімації Quaternius (CC0)\n"
 			+ "Восьминіг — оригінальна процедурна модель\n"
-			+ "Келп — Poly by Google (CC BY)\n"
+			+ "Coast Sand 02 — Rob Tuytel / Poly Haven (CC0)\n"
 			+ "Rock Boulder Dry — D. Savva, R. Cilliers (CC0)\n\n"
 			+ "ТЕКСТУРИ ТА ЗВУКИ\n"
 			+ "Low Tide Rocks — Dimitrios Savva / Poly Haven (CC0)\n"
@@ -247,7 +276,10 @@ var _messages := {
 			"ІДЕЯ СТВОРЕННЯ\n"
 			+ "Катарина\n\n"
 			+ "РОЗРОБКА ТА КОД\n"
-			+ "Міріель та OpenAI Codex (GPT-5)\n\n"
+			+ "Міріель та OpenAI Codex (GPT-5.6 Сол / Астра)\n\n"
+			+ "ГЕЙМДИЗАЙН, ТЕСТУВАННЯ,\n"
+			+ "ПРАВКИ ТА ФІНАЛЬНІ ЕТАПИ\n"
+			+ "Яна та Gemini Neon\n\n"
 			+ "ІЛЮСТРАЦІЇ ДОСЯГНЕНЬ\n"
 			+ "Міріель та OpenAI ImageGen\n\n"
 			+ "3D-МОДЕЛІ\n"
@@ -255,7 +287,7 @@ var _messages := {
 			+ "Скриня із золотом — Quaternius (CC0)\n"
 			+ "Краб — нова модель; анімації Quaternius (CC0)\n"
 			+ "Восьминіг — оригінальна процедурна модель\n"
-			+ "Келп — Poly by Google (CC BY)\n"
+			+ "Coast Sand 02 — Rob Tuytel / Poly Haven (CC0)\n"
 			+ "Rock Boulder Dry — D. Savva, R. Cilliers (CC0)\n\n"
 			+ "ТЕКСТУРИ\n"
 			+ "Low Tide Rocks — Dimitrios Savva / Poly Haven (CC0)\n"
@@ -280,10 +312,10 @@ var _messages := {
 		"SETTINGS_LANGUAGE_RU": "РУССКИЙ",
 		"SETTINGS_LANGUAGE_UK": "УКРАЇНСЬКА",
 		"SETTINGS_LANGUAGE_EN": "ENGLISH",
-		"VICTORY_TITLE": "ДЕМО ЗАВЕРШЕНО",
-		"VICTORY_SUBTITLE": "Флекі ситий і відпочиває на крижині.",
+		"VICTORY_TITLE": "БУХТА СТАЛА ВАШИМ ДОМОМ",
+		"VICTORY_SUBTITLE": "Штаб на крижині відкрито. Завітайте до карти експедицій!",
 		"VICTORY_COUNT": "Спіймано риб: 10/10",
-		"VICTORY_FREE_ROAM": "ВІЛЬНЕ ПЛАВАННЯ",
+		"VICTORY_FREE_ROAM": "ДО БУХТИ • ШТАБ І ВІЛЬНЕ ПЛАВАННЯ",
 		"VICTORY_REPLAY": "ЗІГРАТИ ЩЕ РАЗ",
 		"VICTORY_MAIN_MENU": "ДО ГОЛОВНОГО МЕНЮ",
 		"HUD_TITLE": "FLECKY  •  КРИЖАНА БУХТА",
@@ -344,6 +376,15 @@ var _messages := {
 		"GAME_SUBTITLE": "ADVENTURES IN ICY WATERS",
 		"MENU_TAGLINE": "A little adventure in a great icy bay",
 		"MENU_START": "START ADVENTURE",
+		"MENU_NEW_GAME": "NEW GAME • TUTORIAL",
+		"MENU_MISSION_SELECT": "Select mission",
+		"MISSION_ICE_CROSSING": "Ice Crossing",
+		"MISSION_POLYNYAS": "Locked Polynyas",
+		"MISSION_PIER": "Dance, Claw!",
+		"MISSION_ECHO": "Echoes in the Ice Grottoes",
+		"MISSION_STRAIT": "Strait of Currents",
+		"MISSION_AURORA": "Night of the Aurora",
+		"MENU_CONTINUE": "CONTINUE • THE BAY",
 		"MENU_CONTROLS": "CONTROLS",
 		"MENU_SETTINGS": "SETTINGS",
 		"MENU_ACHIEVEMENTS": "ACHIEVEMENTS",
@@ -358,6 +399,7 @@ var _messages := {
 			+ "CTRL — dive\n"
 			+ "SHIFT — boost\n"
 			+ "E — catch a fish\n"
+			+ "LMB / Q — throw bait (mission)\n"
 			+ "F — climb onto the ice\n"
 			+ "V — Flecky's voice\n"
 			+ "ESC — pause"
@@ -389,7 +431,10 @@ var _messages := {
 			"ORIGINAL IDEA\n"
 			+ "Katarina\n\n"
 			+ "DEVELOPMENT AND CODE\n"
-			+ "Miriel and OpenAI Codex (GPT-5)\n\n"
+			+ "Miriel and OpenAI Codex (GPT-5.6 Sol / Astra)\n\n"
+			+ "GAME DESIGN, QA, BUG FIXES\n"
+			+ "AND FINAL EXPEDITIONS\n"
+			+ "Yana and Gemini Neon\n\n"
 			+ "ACHIEVEMENT ILLUSTRATIONS\n"
 			+ "Miriel and OpenAI ImageGen\n\n"
 			+ "MUSIC AND FLECKY'S VOICE\n"
@@ -412,7 +457,10 @@ var _messages := {
 			"ORIGINAL IDEA\n"
 			+ "Katarina\n\n"
 			+ "DEVELOPMENT AND CODE\n"
-			+ "Miriel and OpenAI Codex (GPT-5)\n\n"
+			+ "Miriel and OpenAI Codex (GPT-5.6 Sol / Astra)\n\n"
+			+ "GAME DESIGN, QA, BUG FIXES\n"
+			+ "AND FINAL EXPEDITIONS\n"
+			+ "Yana and Gemini Neon\n\n"
 			+ "ACHIEVEMENT ILLUSTRATIONS\n"
 			+ "Miriel and OpenAI ImageGen\n\n"
 			+ "3D MODELS\n"
@@ -445,10 +493,10 @@ var _messages := {
 		"SETTINGS_LANGUAGE_RU": "РУССКИЙ",
 		"SETTINGS_LANGUAGE_UK": "УКРАЇНСЬКА",
 		"SETTINGS_LANGUAGE_EN": "ENGLISH",
-		"VICTORY_TITLE": "DEMO COMPLETE",
-		"VICTORY_SUBTITLE": "Flecky is full and resting on the ice.",
+		"VICTORY_TITLE": "THE BAY IS YOUR HOME",
+		"VICTORY_SUBTITLE": "The ice-floe headquarters is open. Visit the expedition map!",
 		"VICTORY_COUNT": "Fish caught: 10/10",
-		"VICTORY_FREE_ROAM": "FREE SWIM",
+		"VICTORY_FREE_ROAM": "RETURN TO BASE • FREE SWIM",
 		"VICTORY_REPLAY": "PLAY AGAIN",
 		"VICTORY_MAIN_MENU": "MAIN MENU",
 		"HUD_TITLE": "FLECKY  •  ICY BAY",

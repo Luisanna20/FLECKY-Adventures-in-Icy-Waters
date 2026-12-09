@@ -12,6 +12,10 @@ const CRAB_ROUTES := [
 ]
 var terrain_noise: FastNoiseLite
 var rock_meshes: Array[ArrayMesh] = []
+static var _ground_mesh: ArrayMesh
+static var _ground_shape: ConcavePolygonShape3D
+static var _rock_mesh_cache: Array[ArrayMesh] = []
+static var _rock_shape_cache: Array[ConvexPolygonShape3D] = []
 var rock_material: Material
 var stats := {"boulders":0,"pebbles":0,"terrain_triangles":0}
 
@@ -39,10 +43,17 @@ func is_reserved(p: Vector2) -> bool:
 	return p.distance_to(Vector2(45.5,27.5)) < 14.0 or p.length() > 64.0
 
 func build(parent: Node3D, ground: Material, stone: Material) -> void:
+	stats = {"boulders":0,"pebbles":0,"terrain_triangles":0}
 	rock_material = stone
 	_build_ground(parent,ground)
-	for variant in 10:
-		rock_meshes.append(_rock_mesh(variant))
+	# All bays use the same deterministic rock variants. Build each hull once,
+	# rather than simplifying the same geometry for every placed boulder.
+	if _rock_mesh_cache.is_empty():
+		for variant in 10:
+			var mesh := _rock_mesh(variant)
+			_rock_mesh_cache.append(mesh)
+			_rock_shape_cache.append(mesh.create_convex_shape(true,true))
+	rock_meshes = _rock_mesh_cache
 	var root := Node3D.new()
 	root.name = "CoastalRockBeds"
 	parent.add_child(root)
@@ -67,6 +78,24 @@ func build(parent: Node3D, ground: Material, stone: Material) -> void:
 	print("COLD_SEABED ",stats)
 
 func _build_ground(parent: Node3D, material: Material) -> void:
+	if _ground_mesh == null:
+		_ground_mesh = _make_ground_mesh()
+		_ground_shape = _ground_mesh.create_trimesh_shape()
+	var body := StaticBody3D.new()
+	body.name = "Seabed"
+	parent.add_child(body)
+	var visual := MeshInstance3D.new()
+	visual.name = "SculptedSeabed"
+	visual.mesh = _ground_mesh
+	visual.material_override = material
+	body.add_child(visual)
+	var collision := CollisionShape3D.new()
+	collision.name = "SeabedCollision"
+	collision.shape = _ground_shape
+	body.add_child(collision)
+	stats.terrain_triangles = GRID*GRID*2
+
+func _make_ground_mesh() -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var uv := PackedVector2Array()
@@ -91,19 +120,7 @@ func _build_ground(parent: Node3D, material: Material) -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-	var body := StaticBody3D.new()
-	body.name = "Seabed"
-	parent.add_child(body)
-	var visual := MeshInstance3D.new()
-	visual.name = "SculptedSeabed"
-	visual.mesh = mesh
-	visual.material_override = material
-	body.add_child(visual)
-	var collision := CollisionShape3D.new()
-	collision.name = "SeabedCollision"
-	collision.shape = mesh.create_trimesh_shape()
-	body.add_child(collision)
-	stats.terrain_triangles = indices.size()/3
+	return mesh
 
 func _rock_mesh(variant: int) -> ArrayMesh:
 	var noise := FastNoiseLite.new()
@@ -141,7 +158,8 @@ func _boulder(parent: Node3D, p: Vector2, dimensions: Vector3, random: RandomNum
 			var nearest := Geometry2D.get_closest_point_to_segment(p,route[index],route[index+1])
 			if p.distance_to(nearest) < maxf(dimensions.x,dimensions.z)*1.12+0.9:
 				return
-	var mesh: ArrayMesh = rock_meshes[random.randi_range(0,rock_meshes.size()-1)]
+	var variant := random.randi_range(0,rock_meshes.size()-1)
+	var mesh: ArrayMesh = rock_meshes[variant]
 	var body := StaticBody3D.new()
 	body.name = "CoastalBoulder_%03d" % int(stats.boulders)
 	body.position = Vector3(p.x,height_at(p.x,p.y)+dimensions.y*0.38,p.y)
@@ -153,7 +171,7 @@ func _boulder(parent: Node3D, p: Vector2, dimensions: Vector3, random: RandomNum
 	visual.material_override = rock_material
 	body.add_child(visual)
 	var collision := CollisionShape3D.new()
-	collision.shape = mesh.create_convex_shape(true,true)
+	collision.shape = _rock_shape_cache[variant]
 	body.add_child(collision)
 	stats.boulders += 1
 

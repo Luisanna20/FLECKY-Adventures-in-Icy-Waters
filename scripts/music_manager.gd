@@ -97,3 +97,9 @@ func is_ready_and_playing() -> bool:
 
 func get_track_length() -> float:
 	return _player.stream.get_length() if is_instance_valid(_player) else 0.0
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_player):
+		_player.stop()
+		_player.stream = null
